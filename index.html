@@ -1,0 +1,602 @@
+<!-- 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>
+        (function() {
+            try {
+                var theme = 'dark';
+                var saved = localStorage.getItem('conv_max_state');
+                if (saved) {
+                    var s = JSON.parse(saved);
+                    if (s && (s.theme === 'dark' || s.theme === 'light')) theme = s.theme;
+                } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+                    theme = 'light';
+                }
+                document.documentElement.setAttribute('data-theme', theme);
+                var meta = document.getElementById('meta-theme-color');
+                if (meta) meta.setAttribute('content', theme === 'light' ? '#ffffff' : '#1c1c1e');
+            } catch (_) {}
+        })();
+    </script>
+    <title>Currency Converter</title>
+    <meta name="description" content="Fast, lightweight, ad-free multi-currency and cryptocurrency converter PWA with offline support.">
+
+    <!-- Open Graph & Social Preview Meta Tags -->
+    <meta property="og:title" content="Currency Converter">
+    <meta property="og:description" content="Fast, ad-free currency and crypto converter. Works offline, supports your own exchange office rates and has a built-in calculator.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://graf4444.github.io/currency-converter/">
+    <meta property="og:site_name" content="Currency Converter">
+    <meta property="og:image" content="https://graf4444.github.io/currency-converter/icons/android-chrome-512x512.png">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Currency Converter">
+    <meta name="twitter:description" content="Fast, ad-free currency and crypto converter. Works offline, supports your own exchange office rates and has a built-in calculator.">
+    <meta name="twitter:image" content="https://graf4444.github.io/currency-converter/icons/android-chrome-512x512.png">
+
+    <!-- Web App Manifest (static file for native Android WebAPK & desktop installability) -->
+    <link rel="manifest" id="app-manifest" href="./manifest.json">
+
+    <link rel="icon" type="image/x-icon" href="./icons/favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="./icons/favicon-16x16.png">
+
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+
+    <meta name="theme-color" content="#1c1c1e" id="meta-theme-color">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Converter">
+    <meta name="application-name" content="Converter">
+
+    <link rel="stylesheet" href="css/style.css">
+
+    <!-- constants.js + pwa-init.js are loaded SYNC (no defer) so the manifest
+         is injected before parser-blocking app.js runs and before any
+         beforeinstallprompt fires. -->
+    <script src="js/constants.js"></script>
+    <script src="js/pwa-init.js"></script>
+
+    <!-- GoatCounter Analytics (privacy-friendly, GDPR-compliant, no cookies) -->
+    <script>
+        // Official GoatCounter setting: disable tracking outside production
+        if (window.location.hostname !== 'graf4444.github.io') {
+            window.goatcounter = { no_onload: true };
+        }
+    </script>
+    <script data-goatcounter="https://currency-converter.goatcounter.com/count"
+            async src="//gc.zgo.at/count.js"></script>
+
+    <style id="splash-critical-css">
+        .splash-screen {
+            position: fixed; inset: 0; z-index: 99999;
+            background-color: #000000;
+            display: flex; align-items: center; justify-content: center;
+        }
+        [data-theme="light"] .splash-screen {
+            background-color: #f5f5f7;
+        }
+        .skip-splash #splash-screen {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+
+<!-- In-App Animated Splash Screen (Currency Morph) -->
+<div id="splash-screen" class="splash-screen" aria-hidden="true">
+    <div class="splash-container">
+        <div class="splash-badge-box">
+            <div class="splash-ring"></div>
+            <div class="splash-ring splash-ring-secondary"></div>
+            <div class="splash-badge">
+                <div class="splash-slot-window">
+                    <div class="splash-slot-track" id="splash-slot-track">
+                        <span class="splash-symbol splash-symbol-icon">
+                            <img src="./icons/android-chrome-192x192.png" alt="App Icon" width="38" height="38" class="splash-icon-img">
+                        </span>
+                        <span class="splash-symbol">$</span>
+                        <span class="splash-symbol">€</span>
+                        <span class="splash-symbol">£</span>
+                        <span class="splash-symbol">¥</span>
+                        <span class="splash-symbol">₽</span>
+                        <span class="splash-symbol">₿</span>
+                        <span class="splash-symbol">⇄</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="splash-info">
+            <h2 class="splash-title" id="splash-title">Currency Converter</h2>
+            <div class="splash-status">
+                <span class="splash-dot"></span>
+                <span id="splash-status-text">Syncing...</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<a href="https://github.com/graf4444/currency-converter" target="_blank" class="github-corner" aria-label="View source on GitHub">
+    <svg width="250" height="250" viewBox="0 0 250 250" aria-hidden="true">
+        <path d="M0,0 L115,115 L130,115 L142,142 L250,250 L250,0 Z"></path>
+        <path d="M128.3,109.0 C113.8,99.7 119.0,89.6 119.0,89.6 C122.0,82.7 120.5,78.6 120.5,78.6 C119.2,72.0 123.4,76.3 123.4,76.3 C127.3,80.9 125.5,87.3 125.5,87.3 C122.9,97.6 130.6,101.9 134.4,103.2" fill="currentColor" style="transform-origin: 130px 106px;" class="octo-arm"></path>
+        <path d="M115.0,115.0 C114.9,115.1 118.7,116.5 119.8,115.4 L133.7,101.6 C136.9,99.2 139.9,98.4 142.2,98.6 C133.8,88.0 127.5,74.4 143.8,58.0 C148.5,53.4 154.0,51.2 159.7,51.0 C160.3,49.4 163.2,43.6 171.4,40.1 C171.4,40.1 176.1,42.5 178.8,56.2 C183.1,58.6 187.2,61.8 190.9,65.4 C194.5,69.0 197.7,73.2 200.1,77.6 C213.8,80.2 216.3,84.9 216.3,84.9 C212.7,93.1 206.9,96.0 205.4,96.6 C205.1,102.4 203.0,107.8 198.3,112.5 C181.9,128.9 168.3,122.5 157.7,114.1 C157.9,116.9 156.7,120.9 152.7,124.9 L141.0,136.5 C139.8,137.7 141.6,141.9 141.8,141.8 Z" fill="currentColor"></path>
+    </svg>
+</a>
+
+<div class="container">
+    <header>
+        <h1 id="ui-title">Currency Converter</h1>
+        <div class="controls">
+            <select class="lang-select" id="lang-picker" aria-label="Select Language">
+                <option value="en" selected>🇺🇸 English (EN)</option>
+                <option value="ru">🇷🇺 Русский (RU)</option>
+                <option value="es">🇪🇸 Español (ES)</option>
+                <option value="fr">🇫🇷 Français (FR)</option>
+                <option value="de">🇩🇪 Deutsch (DE)</option>
+                <option value="it">🇮🇹 Italiano (IT)</option>
+                <option value="pt">🇧🇷 Português (PT)</option>
+                <option value="tr">🇹🇷 Türkçe (TR)</option>
+                <option value="zh">🇨🇳 中文 (ZH)</option>
+                <option value="ja">🇯🇵 日本語 (JA)</option>
+                <option value="ko">🇰🇷 한국어 (KO)</option>
+                <option value="hi">🇮🇳 हिन्दी (HI)</option>
+                <option value="ar">🇸🇦 العربية (AR)</option>
+            </select>
+            <button class="theme-toggle" id="theme-btn" aria-label="Toggle theme">☀️</button>
+        </div>
+    </header>
+
+    <p class="empty-hint" id="ui-empty-hint" hidden></p>
+    <div id="favorites-container" class="currency-list"></div>
+
+    <button class="add-btn" id="ui-add-btn" aria-haspopup="dialog" aria-controls="search-modal">Customize Currency List</button>
+
+    <footer>
+        <div class="footer-meta">
+            <div class="footer-status-row">
+                <span id="sync-status" aria-live="polite">Syncing...</span>
+                <div class="spinner" id="loader" aria-hidden="true"></div>
+            </div>
+            <div id="last-update"></div>
+            <div id="app-version" class="app-version">v1.29.0 (2026-12-15 19:57)</div>
+        </div>
+
+        <div class="footer-links">
+            <button class="footer-install-btn" id="ui-footer-install-btn" type="button">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span id="ui-footer-install-text">Install App</span>
+            </button>
+            <button class="footer-install-btn" id="ui-footer-share-btn" type="button">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="18" cy="5" r="3"></circle>
+                    <circle cx="6" cy="12" r="3"></circle>
+                    <circle cx="18" cy="19" r="3"></circle>
+                    <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                    <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                </svg>
+                <span id="ui-footer-share-text">Share</span>
+            </button>
+            <a href="https://github.com/graf4444/currency-converter" target="_blank" class="github-badge">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path></svg>
+                GitHub
+            </a>
+        </div>
+    </footer>
+</div>
+
+<button class="menu-fab" id="menu-fab" type="button" aria-haspopup="dialog" aria-controls="app-menu" aria-expanded="false" aria-label="Menu">
+    <span class="menu-fab-bar"></span>
+    <span class="menu-fab-bar"></span>
+    <span class="menu-fab-bar"></span>
+</button>
+
+<div class="app-menu" id="app-menu" role="dialog" aria-modal="true" aria-labelledby="ui-menu-title" aria-hidden="true">
+    <nav class="app-menu-book">
+        <div class="app-menu-leaf app-menu-head">
+            <h3 id="ui-menu-title">Menu</h3>
+            <button class="app-menu-close" id="ui-menu-close-btn" type="button" aria-label="Close menu" data-menu-close>✕</button>
+        </div>
+        <div class="app-menu-leaf">
+            <label class="app-menu-item app-menu-lang" for="menu-lang-select">
+                <span class="app-menu-icon" aria-hidden="true">🌐</span>
+                <span id="ui-menu-lang-label">Language</span>
+                <select class="app-menu-select" id="menu-lang-select"></select>
+            </label>
+            <button class="app-menu-item" id="ui-menu-theme-btn" type="button">
+                <span class="app-menu-icon" id="ui-menu-theme-icon" aria-hidden="true">🌙</span>
+                <span id="ui-menu-theme-text">Theme</span>
+            </button>
+        </div>
+        <div class="app-menu-leaf">
+            <button class="app-menu-item" id="ui-menu-list-btn" type="button">
+                <span class="app-menu-icon" aria-hidden="true">☰</span>
+                <span id="ui-menu-list-text">Customize Currency List</span>
+            </button>
+            <button class="app-menu-item" id="ui-menu-install-btn" type="button">
+                <span class="app-menu-icon" aria-hidden="true">⬇︎</span>
+                <span id="ui-menu-install-text">Install App</span>
+            </button>
+            <button class="app-menu-item" id="ui-menu-share-btn" type="button">
+                <span class="app-menu-icon" aria-hidden="true">↗︎</span>
+                <span id="ui-menu-share-text">Share</span>
+            </button>
+        </div>
+        <div class="app-menu-leaf app-menu-foot">
+            <a class="app-menu-item" href="https://github.com/graf4444/currency-converter" target="_blank" rel="noopener">
+                <span class="app-menu-icon" aria-hidden="true">⌘</span>
+                <span>GitHub</span>
+            </a>
+            <div class="app-menu-version" id="ui-menu-version"></div>
+        </div>
+    </nav>
+</div>
+
+<div class="modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="ui-modal-title" aria-hidden="true">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="ui-modal-title">Manage List</h3>
+            <button class="close-modal" id="ui-close-btn" aria-label="Close modal">Done</button>
+        </div>
+        <div class="search-input-wrap">
+            <input type="text" class="search-input" id="search-bar" placeholder="Search code or name..." aria-label="Search currency by code or name">
+            <button type="button" class="search-clear-btn" id="search-clear-btn" aria-label="Clear search" hidden>✕</button>
+        </div>
+
+        <div class="search-results">
+            <button type="button" class="btn-add-custom-currency" id="btn-open-custom-rate">
+                <span class="btn-add-custom-icon-wrap">
+                    <span class="btn-add-custom-icon">+</span>
+                </span>
+                <div class="btn-add-custom-texts">
+                    <span class="btn-add-custom-title" id="ui-btn-custom-title">Добавить свой курс</span>
+                    <span class="btn-add-custom-sub" id="ui-btn-custom-sub">Курс покупки в обменнике, банке или своя валюта</span>
+                </div>
+                <span class="btn-add-custom-arrow">›</span>
+            </button>
+            <div id="added-section">
+                <div class="section-title" id="ui-section-added">Your Currencies</div>
+                <div class="section-block" id="added-container"></div>
+            </div>
+            <div id="available-section">
+                <div class="section-title" id="ui-section-available">Available to Add</div>
+                <div class="section-block" id="available-container"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="install-modal" role="dialog" aria-modal="true" aria-labelledby="ui-install-modal-title" aria-hidden="true">
+    <div class="modal-content install-modal-content">
+        <div class="modal-header">
+            <div class="install-modal-header-info">
+                <img src="./icons/android-chrome-192x192.png" alt="App Icon" class="install-modal-app-icon" width="44" height="44">
+                <div>
+                    <h3 id="ui-install-modal-title">Install Application</h3>
+                    <div class="install-modal-desc" id="ui-install-modal-desc">Install to your home screen for quick access and offline use:</div>
+                </div>
+            </div>
+            <button class="close-modal" id="ui-install-close-btn" aria-label="Close modal">✕</button>
+        </div>
+
+        <div class="install-steps-list" id="install-steps-list">
+            <!-- Dynamically populated by JS according to platform -->
+        </div>
+
+        <button class="install-confirm-btn" id="ui-install-action-btn">Install</button>
+    </div>
+</div>
+
+<div class="modal" id="share-app-modal" role="dialog" aria-modal="true" aria-labelledby="ui-share-app-title" aria-hidden="true">
+    <div class="modal-content install-modal-content">
+        <div class="modal-header">
+            <div class="install-modal-header-info">
+                <img src="./icons/android-chrome-192x192.png" alt="" class="install-modal-app-icon" width="44" height="44">
+                <div>
+                    <h3 id="ui-share-app-title">Share App</h3>
+                    <div class="install-modal-desc" id="ui-share-app-desc">Point your phone camera at the QR code</div>
+                </div>
+            </div>
+            <button class="close-modal" id="ui-share-app-close-btn" aria-label="Close modal">✕</button>
+        </div>
+
+        <div class="share-qr-box">
+            <div class="share-qr-img" id="share-qr-img" role="img" aria-label="QR code"></div>
+        </div>
+
+        <div class="share-url-row">
+            <span class="share-url-text" id="share-url-text">graf4444.github.io/currency-converter</span>
+            <button type="button" class="share-url-copy-btn" id="ui-share-copy-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                <span id="ui-share-copy-text">Copy</span>
+            </button>
+        </div>
+
+        <button class="install-confirm-btn" id="ui-share-app-action-btn">Share</button>
+    </div>
+</div>
+
+<div class="modal" id="privacy-modal"role="dialog" aria-modal="true" aria-labelledby="ui-privacy-modal-title" aria-hidden="true">
+    <div class="modal-content install-modal-content">
+        <div class="modal-header">
+            <div class="install-modal-header-info">
+                <span class="privacy-modal-header-icon" aria-hidden="true">🛡️</span>
+                <div>
+                    <h3 id="ui-privacy-modal-title">Буфер обмена и безопасность</h3>
+                    <div class="install-modal-desc" id="ui-privacy-modal-desc">Зачем приложению доступ и как защищены ваши данные</div>
+                </div>
+            </div>
+            <button class="close-modal" id="ui-privacy-close-btn" aria-label="Close modal">✕</button>
+        </div>
+
+        <div class="privacy-cards-list" id="privacy-cards-list">
+            <!-- Populated dynamically via JS with i18n support -->
+        </div>
+
+        <button class="install-confirm-btn" id="ui-privacy-action-btn">Понятно</button>
+    </div>
+</div>
+
+<div class="modal" id="custom-rate-modal" role="dialog" aria-modal="true" aria-labelledby="ui-custom-modal-title" aria-hidden="true">
+    <div class="modal-content custom-rate-modal-content">
+        <div class="modal-header">
+            <h3 id="ui-custom-modal-title">Добавить свой курс</h3>
+            <button class="close-modal" id="ui-custom-close-btn" aria-label="Close modal">✕</button>
+        </div>
+
+        <div class="custom-modal-scrollable">
+            <div class="form-group">
+                <div class="rate-label-row">
+                    <label class="form-label" id="ui-lbl-rate-calc">Ваш курс</label>
+                    <button type="button" class="btn-swap-direction" id="btn-swap-rate-direction" aria-pressed="false">⇄ <span id="ui-swap-rate-label">Наоборот</span></button>
+                </div>
+                <div class="rate-equation-box">
+                    <span class="rate-eq-qty">1</span>
+
+                    <div class="formula-picker-container" id="picker-base-container">
+                        <button type="button" class="formula-picker-btn" id="custom-base-btn" aria-haspopup="listbox" aria-expanded="false" title="Базовая валюта">
+                            <span class="picker-flag" id="base-picker-flag">🇺🇸</span>
+                            <span class="picker-code" id="base-picker-code">USD</span>
+                            <span class="formula-picker-arrow">▾</span>
+                        </button>
+                        <div class="custom-picker-dropdown dropdown-left" id="base-picker-dropdown" hidden>
+                            <div class="picker-search-wrap">
+                                <input type="text" class="picker-search-input" id="base-picker-search" placeholder="Поиск по коду или названию..." autocomplete="off">
+                            </div>
+                            <div class="picker-list" id="base-picker-list" role="listbox"></div>
+                        </div>
+                    </div>
+
+                    <span class="rate-eq-equals">=</span>
+
+                    <div class="rate-eq-input-wrap">
+                        <input type="text" inputmode="decimal" class="rate-input" id="custom-rate-val" placeholder="0.00" autocomplete="off">
+                    </div>
+
+                    <div class="formula-picker-container" id="picker-target-container">
+                        <button type="button" class="formula-picker-btn" id="custom-target-btn" aria-haspopup="listbox" aria-expanded="false" title="К какой валюте">
+                            <span class="picker-flag" id="target-picker-flag">🇷🇺</span>
+                            <span class="picker-code" id="target-picker-code">RUB</span>
+                            <span class="formula-picker-arrow">▾</span>
+                        </button>
+                        <div class="custom-picker-dropdown dropdown-right" id="target-picker-dropdown" hidden>
+                            <div class="picker-search-wrap">
+                                <input type="text" class="picker-search-input" id="target-picker-search" placeholder="Поиск по коду или названию..." autocomplete="off">
+                            </div>
+                            <div class="picker-list" id="target-picker-list" role="listbox"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="rate-market-hint-row" id="rate-market-hint-row">
+                    <span id="custom-market-hint-text">Биржевой: 80.30 ₽</span>
+                    <button type="button" class="btn-use-market" id="btn-use-market-rate">Подставить</button>
+                </div>
+
+                <!-- Hidden helper elements for backwards compatibility -->
+                <select id="custom-base-select" style="display:none;"></select>
+                <select id="custom-target-select" style="display:none;"></select>
+                <span id="base-picker-name" style="display:none;"></span>
+                <span id="target-picker-name" style="display:none;"></span>
+                <span id="rate-base-flag" style="display:none;"></span>
+                <span id="rate-base-code-badge" style="display:none;"></span>
+                <span id="rate-target-flag" style="display:none;"></span>
+                <span id="rate-target-code-badge" style="display:none;"></span>
+            </div>
+
+            <!-- Optional: shows only when user chooses "+ Своя валюта" -->
+            <div id="custom-currency-extra-fields" class="form-row-2" style="display:none;">
+                <div class="form-group">
+                    <label for="new-curr-code" class="form-label" id="ui-lbl-new-code">Код</label>
+                    <input type="text" class="custom-text-input uppercase" id="new-curr-code" placeholder="PTS" maxlength="6">
+                </div>
+                <div class="form-group">
+                    <label for="new-curr-name" class="form-label" id="ui-lbl-new-name">Название</label>
+                    <input type="text" class="custom-text-input" id="new-curr-name" placeholder="Бонусные баллы" maxlength="30">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="custom-note-input" class="form-label" id="ui-lbl-note">Примечание</label>
+                <input type="text" class="custom-text-input" id="custom-note-input" placeholder="Например: Наличные для отпуска" maxlength="50">
+                <div class="note-chips-row" id="custom-note-chips">
+                    <button type="button" class="note-chip" data-note="Отпуск">Отпуск</button>
+                    <button type="button" class="note-chip" data-note="Обменник">Обменник</button>
+                    <button type="button" class="note-chip" data-note="Банк">Банк</button>
+                    <button type="button" class="note-chip" data-note="Зарплата">Зарплата</button>
+                </div>
+            </div>
+
+            <div class="custom-footer-note">
+                <span id="ui-notice-local-desc">🔒 Сохраняется только на этом устройстве</span>
+            </div>
+        </div>
+
+        <div class="custom-modal-actions">
+            <button type="button" class="btn-delete-custom" id="btn-delete-custom" style="display:none;">Удалить</button>
+            <div class="custom-modal-actions-right">
+                <button type="button" class="btn-cancel-custom" id="btn-cancel-custom">Отмена</button>
+                <button type="button" class="btn-save-custom" id="btn-save-custom">Сохранить</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Currency Rate Variant Selector Modal -->
+<div class="modal" id="variant-selector-modal" role="dialog" aria-modal="true" aria-labelledby="variant-modal-title" aria-hidden="true">
+    <div class="modal-content variant-modal-content">
+        <div class="modal-header">
+            <div class="variant-modal-header-info">
+                <span class="variant-modal-flag" id="variant-modal-flag">🇺🇸</span>
+                <div class="variant-modal-titles">
+                    <h3 id="variant-modal-title">Варианты курса USD</h3>
+                    <span class="variant-modal-subtitle" id="variant-modal-subtitle">Доллар США</span>
+                </div>
+            </div>
+            <button class="close-modal" id="variant-modal-close-btn" aria-label="Close modal">✕</button>
+        </div>
+
+        <div class="variant-options-list" id="variant-options-list" role="radiogroup">
+            <!-- Dynamically populated variant cards -->
+        </div>
+
+        <div class="variant-modal-footer">
+            <button type="button" class="btn-variant-add-new" id="btn-variant-add-new">
+                <span class="btn-variant-add-icon">+</span>
+                <span id="btn-variant-add-text">Добавить свой курс...</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="keypad-container" id="virtual-keypad" role="group" aria-label="Calculator Keypad" hidden>
+    <div class="keypad-header">
+        <span class="keypad-title" id="keypad-active-code"></span>
+        <div class="keypad-actions">
+            <button class="keypad-mode-btn" id="keypad-mode-btn" type="button" aria-pressed="false"><span id="keypad-mode-label">+−×÷</span></button>
+            <button class="keypad-share-btn" id="keypad-share" title="Share Breakdown" aria-label="Share Breakdown">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path>
+                    <polyline points="16 6 12 2 8 6"></polyline>
+                    <line x1="12" y1="2" x2="12" y2="15"></line>
+                </svg>
+            </button>
+            <button class="keypad-hide-btn" id="keypad-hide-btn" type="button" title="Hide Keypad" aria-label="Hide Keypad">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+            </button>
+        </div>
+    </div>
+    <div class="keypad-grid keypad-grid-simple" data-mode="simple">
+        <button class="key-btn key-num" data-key="7">7</button>
+        <button class="key-btn key-num" data-key="8">8</button>
+        <button class="key-btn key-num" data-key="9">9</button>
+        <button class="key-btn key-action key-clear" data-key="C">C</button>
+
+        <button class="key-btn key-num" data-key="4">4</button>
+        <button class="key-btn key-num" data-key="5">5</button>
+        <button class="key-btn key-num" data-key="6">6</button>
+        <button class="key-btn key-operator key-tall key-ops" data-key="MODE_CALC" aria-label="+ − × ÷"><span aria-hidden="true">+</span><span aria-hidden="true">−</span><span aria-hidden="true">×</span><span aria-hidden="true">÷</span></button>
+
+        <button class="key-btn key-num" data-key="1">1</button>
+        <button class="key-btn key-num" data-key="2">2</button>
+        <button class="key-btn key-num" data-key="3">3</button>
+
+        <button class="key-btn key-num" data-key="0">0</button>
+        <button class="key-btn key-num" data-key=".">.</button>
+        <button class="key-btn key-action" data-key="BACKSPACE" title="Clear">⌫</button>
+        <button class="key-btn key-equals" data-key="DONE">=</button>
+    </div>
+    <div class="keypad-grid keypad-grid-calc" data-mode="calc" hidden>
+        <button class="key-btn key-action key-clear" data-key="C">C</button>
+        <button class="key-btn key-operator" data-key="%">%</button>
+        <button class="key-btn key-operator" data-key="NEGATE" aria-label="±">±</button>
+        <button class="key-btn key-operator" data-key="/">÷</button>
+
+        <button class="key-btn key-num" data-key="7">7</button>
+        <button class="key-btn key-num" data-key="8">8</button>
+        <button class="key-btn key-num" data-key="9">9</button>
+        <button class="key-btn key-operator" data-key="*">×</button>
+
+        <button class="key-btn key-num" data-key="4">4</button>
+        <button class="key-btn key-num" data-key="5">5</button>
+        <button class="key-btn key-num" data-key="6">6</button>
+        <button class="key-btn key-operator" data-key="-">−</button>
+
+        <button class="key-btn key-num" data-key="1">1</button>
+        <button class="key-btn key-num" data-key="2">2</button>
+        <button class="key-btn key-num" data-key="3">3</button>
+        <button class="key-btn key-operator" data-key="+">+</button>
+
+        <button class="key-btn key-num" data-key="0">0</button>
+        <button class="key-btn key-num" data-key=".">.</button>
+        <button class="key-btn key-action" data-key="BACKSPACE" title="Clear">⌫</button>
+        <button class="key-btn key-equals" data-key="=">=</button>
+    </div>
+</div>
+
+<!-- Smart Clipboard Paste Floating Banner -->
+<div id="smart-paste-banner" class="smart-paste-banner" hidden>
+    <div class="smart-paste-pill">
+        <span class="smart-paste-flag" id="smart-paste-flag">💵</span>
+        <div class="smart-paste-content" id="smart-paste-content">
+            <span class="smart-paste-hint" id="smart-paste-hint">Вставить из буфера?</span>
+            <div class="smart-paste-val-row">
+                <span class="smart-paste-val" id="smart-paste-val">120</span>
+                <span class="smart-paste-badge" id="smart-paste-badge">USD</span>
+            </div>
+            <span id="smart-paste-text" hidden></span>
+        </div>
+        <div class="smart-paste-actions">
+            <button type="button" class="smart-paste-btn apply" id="smart-paste-apply">Вставить</button>
+            <button type="button" class="smart-paste-btn info" id="smart-paste-info" aria-label="About clipboard security" title="Security">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="16" x2="12" y2="12"></line>
+                    <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                </svg>
+            </button>
+            <button type="button" class="smart-paste-btn dismiss" id="smart-paste-dismiss" aria-label="Close">✕</button>
+        </div>
+        <div class="smart-paste-progress" id="smart-paste-progress"></div>
+    </div>
+</div>
+
+<div id="toast" class="toast" aria-live="polite"></div>
+
+<!-- Application Modules -->
+<script src="js/modules/state.js" defer></script>
+<script src="js/modules/utils.js" defer></script>
+<script src="js/modules/calculator.js" defer></script>
+<script src="js/modules/easter-eggs.js" defer></script>
+<script src="js/modules/rates.js" defer></script>
+<script src="js/modules/converter.js" defer></script>
+<script src="js/modules/custom-rates.js" defer></script>
+<script src="js/modules/keypad.js" defer></script>
+<script src="js/modules/chart.js" defer></script>
+<script src="js/modules/manage-list.js" defer></script>
+<script src="js/modules/ui.js" defer></script>
+<script src="js/modules/privacy-i18n.js" defer></script>
+<script src="js/modules/navigation.js" defer></script>
+<script src="js/modules/install.js" defer></script>
+<script src="js/modules/qr.js" defer></script>
+<script src="js/modules/share.js" defer></script>
+<script src="js/modules/shortcuts.js" defer></script>
+<script src="js/modules/clipboard.js" defer></script>
+<script src="js/modules/menu.js" defer></script>
+<script src="js/app.js" defer></script>
+
+</body>
+</html>
+
